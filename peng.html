@@ -298,6 +298,9 @@ button,#msg,#q span{font-family:var(--ft);font-weight:700}
 .face{display:block;width:8.4vh;height:8.4vh;border-radius:50%;background:#e4f3fc;border:.4vh solid #fff;object-fit:cover}
 .subs.chars .chip i{display:flex}
 #snd{position:fixed;top:1.8vh;left:50%;margin-left:-3.2vh;width:6.4vh;height:6.4vh;border-radius:50%;border:.6vh solid #fff;background:rgba(255,255,255,.85);color:#3f9fdc;font-size:3.6vh;display:flex;align-items:center;justify-content:center;padding:0;z-index:3;cursor:pointer;box-shadow:0 .6vh 0 #9bd0ee}
+
+#snd{top:auto;bottom:1.4vh;left:1.4vh;margin-left:0;width:4.4vh;height:4.4vh;border:0;background:transparent;box-shadow:none;color:rgba(63,159,220,.5);font-size:2.8vh;opacity:.6}
+#snd:hover{opacity:1}
 </style>
 </head>
 <body>
@@ -489,16 +492,17 @@ function noiz(t0,d,vol,fc,dest){var c=AU.ctx,n=c.sampleRate*d|0,b=c.createBuffer
 var BP=[[523.3,659.3,784,1046.5],[440,523.3,659.3,880],[349.2,440,523.3,698.5],[392,493.9,587.3,784]],BB=[130.8,110,87.3,98.1],ARP=[0,1,2,3,2,1,2,3];
 function au(){if(!AU.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;var c=AU.ctx=new C();AU.mg=c.createGain();AU.mg.gain.value=AU.mute?0:1;AU.mg.connect(c.destination);
  AU.bg=c.createGain();AU.bg.gain.value=.12;AU.bg.connect(AU.mg);AU.step=0;AU.nt=c.currentTime+.1;
- setInterval(function(){while(AU.nt<c.currentTime+.3){var s=AU.step%32,bar=s>>3,i=s&7,ch=BP[bar];tone(ch[ARP[i]],AU.nt,.5,'sine',.55,0,AU.bg);if(i%4==0)tone(BB[bar],AU.nt,.5,'triangle',.9,0,AU.bg);if(i%2==1)noiz(AU.nt,.05,.12,6000,AU.bg);AU.nt+=.235;AU.step++}},60);
- AU.eo=c.createOscillator();AU.eo.type='sawtooth';AU.ef=c.createBiquadFilter();AU.ef.type='lowpass';AU.ef.frequency.value=300;AU.eg=c.createGain();AU.eg.gain.value=0;AU.eo.frequency.value=55;AU.eo.connect(AU.ef);AU.ef.connect(AU.eg);AU.eg.connect(AU.mg);AU.eo.start()}
+
+ AU.eo=c.createOscillator();AU.eo.type='sawtooth';AU.eo2=c.createOscillator();AU.eo2.type='square';AU.ef=c.createBiquadFilter();AU.ef.type='lowpass';AU.ef.frequency.value=170;AU.ef.Q.value=2;AU.eg=c.createGain();AU.eg.gain.value=0;AU.eo.frequency.value=36;AU.eo2.frequency.value=18;AU.eo.connect(AU.ef);AU.eo2.connect(AU.ef);AU.ef.connect(AU.eg);AU.eg.connect(AU.mg);AU.eo.start();AU.eo2.start();AU.lf=c.createOscillator();AU.lg=c.createGain();AU.lg.gain.value=.018;AU.lf.frequency.value=11;AU.lf.connect(AU.lg);AU.lg.connect(AU.eg.gain);AU.lf.start()}
  if(AU.ctx.state=='suspended')AU.ctx.resume();return AU.ctx}
+function bell(f,t0,d,v){tone(f,t0,d,'sine',v);tone(f*2.01,t0,d*.5,'sine',v*.22)}
 function sfx(n){if(AU.mute||!au())return;var c=AU.ctx,t=c.currentTime;
- if(n=='boost'){tone(300,t,.35,'sawtooth',.1,1200);[660,880,1320].forEach(function(f,i){tone(f,t+i*.08,.25,'sine',.12)})}
- else if(n=='mega'){tone(250,t,.5,'sawtooth',.12,1500);[523,659,784,1046,1568].forEach(function(f,i){tone(f,t+i*.07,.3,'sine',.13)});noiz(t,.4,.1,5000)}
+ if(n=='boost'){bell(784,t,.4,.15);bell(1175,t+.09,.5,.15);bell(1568,t+.18,.7,.12);noiz(t,.3,.04,2500)}
+ else if(n=='mega'){[784,988,1175,1568,2093].forEach(function(f,i){bell(f,t+i*.07,.55,.13)});noiz(t,.4,.05,3000)}
  else if(n=='wrong'){tone(330,t,.5,'triangle',.2,100);tone(165,t+.05,.5,'square',.06,70)}
  else if(n=='slip'){tone(900,t,.6,'triangle',.14,160);tone(1200,t+.1,.4,'sine',.06,300)}
  else if(n=='miss'){tone(440,t,.2,'triangle',.12,300)}
- else if(n=='crash'){noiz(t,.3,.3,900);tone(150,t,.3,'sine',.3,45)}
+ else if(n=='crash'){tone(110,t,.5,'sine',.55,32);tone(70,t,.55,'triangle',.35,28);noiz(t,.28,.4,420)}
  else if(n=='lap'){tone(880,t,.3,'sine',.14);tone(1320,t+.12,.4,'sine',.14);tone(1760,t+.24,.5,'sine',.1)}
  else if(n=='nolap'){tone(200,t,.25,'square',.07,150)}
  else if(n=='beep'){tone(660,t,.15,'square',.07)}
@@ -507,7 +511,7 @@ function sfx(n){if(AU.mute||!au())return;var c=AU.ctx,t=c.currentTime;
 function sfxMsg(t){t=String(t);if(t=='BOOST!')sfx('boost');else if(t=='MEGA BOOST!')sfx('mega');else if(t=='WRONG')sfx('wrong');else if(t=='SLIP!')sfx('slip');else if(t=='MISS')sfx('miss');else if(t=='💥')sfx('crash');else if(t=='NO LAP')sfx('nolap');else if(t.indexOf('LAP')==0||t=='FINAL LAP')sfx('lap')}
 var _pc=-9;function audioTick(){var c=AU.ctx;if(!c)return;var st=state,tt=c.currentTime;
  if(st=='ready'){var q=Math.floor(cd);if(cd>0&&q!=_pc&&q>=1){_pc=q;sfx('beep')}else if(cd<=0&&_pc!=0){_pc=0;sfx('go')}}else if(st!='run')_pc=-9;
- var on=st=='run'&&!AU.mute;AU.eg.gain.setTargetAtTime(on?.03+.04*Math.min(1,k.sp/450):0,tt,.1);AU.eo.frequency.setTargetAtTime(52+k.sp*.2,tt,.1);AU.ef.frequency.setTargetAtTime(280+k.sp*2.2,tt,.1);
+ var on=st=='run'&&!AU.mute;AU.eg.gain.setTargetAtTime(on?.07+.05*Math.min(1,k.sp/450):0,tt,.12);AU.eo.frequency.setTargetAtTime(36+k.sp*.09,tt,.12);AU.eo2.frequency.setTargetAtTime(18+k.sp*.045,tt,.12);AU.ef.frequency.setTargetAtTime(170+k.sp*.9,tt,.12);AU.lf.frequency.setTargetAtTime(10+k.sp*.03,tt,.12);
  AU.bg.gain.setTargetAtTime(st=='fin'?.04:(st=='run'||st=='ready')?.2:.12,tt,.3)}
 (function(){var b=document.createElement('button');b.id='snd';b.setAttribute('aria-label','소리 켜기/끄기');function ui(){b.innerHTML=ic(AU.mute?'mute':'vol')}ui();b.onclick=function(){AU.mute=!AU.mute;try{localStorage.setItem('qk_mute',AU.mute?'1':'0')}catch(e){}if(au())AU.mg.gain.value=AU.mute?0:1;ui()};document.body.appendChild(b);
  document.addEventListener('pointerdown',function(e){au();if(e.target.closest&&e.target.closest('button')&&!e.target.closest('.btn')&&!e.target.closest('#snd'))sfx('click')});document.addEventListener('keydown',function(){au()})})();
